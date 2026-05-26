@@ -1,4 +1,7 @@
 from __future__ import annotations
+from typing import TYPE_CHECKING
+import warnings
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
 import logging
 import os
@@ -7,10 +10,20 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from ebooklib import epub, ITEM_DOCUMENT
-from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
-import warnings
 
-from typing import TYPE_CHECKING
+# Monkeypatch ebooklib to avoid crash on malformed nav
+original__parse_nav = epub.EpubReader._parse_nav
+
+
+def _safe_parse_nav(self, nav_content, base_path, navtype='toc'):
+    try:
+        original__parse_nav(self, nav_content, base_path, navtype)
+    except Exception as e:
+        logger.warning(f"Ignored ebooklib nav parsing error: {e}")
+
+
+epub.EpubReader._parse_nav = _safe_parse_nav
+
 if TYPE_CHECKING:
     from .gemini_client import GeminiClient
 
@@ -48,7 +61,8 @@ class EpubHandler:
 
     def load(self, filepath: str) -> List[Chapter]:
         """Load an EPUB and return a list of Chapter objects."""
-        self.book = epub.read_epub(filepath)
+        # Use {'ignore_ncx': False} to fallback to NCX files if the navigation HTML is empty or malformed.
+        self.book = epub.read_epub(filepath, options={'ignore_ncx': False})
         self.chapters = []
 
         toc_titles = _build_toc_map(self.book)
@@ -76,11 +90,10 @@ class EpubHandler:
                         title = text
                         break
 
-            if not title:
-                title_tag = soup.find("title")
-                if title_tag:
-                    title = title_tag.get_text(strip=True)
-
+            # The <title> tag fallback was removed here because many EPUBs put the book's title
+            # or a generic series title in the <title> tag of every single HTML file.
+            # If we fall back to item_name (id), it properly triggers the inheritance block below,
+            # grouping continuation sections logically.
             if not title:
                 title = item_name
 

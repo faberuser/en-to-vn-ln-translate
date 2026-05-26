@@ -329,9 +329,9 @@ class Translator:
             chapter_results: List[TranslationResult] = list(already_done)
             for chunk_idx in range(num_chunks):
                 chunk = pending[chunk_idx *
-                                chunk_size:(chunk_idx + 1) * chunk_size]
-                ch_start = chunk_idx * chunk_size + 1
-                ch_end = chunk_idx * chunk_size + len(chunk)
+                                chunk_size: (chunk_idx + 1) * chunk_size]
+                ch_start = all_chapters.index(chunk[0]) + 1
+                ch_end = all_chapters.index(chunk[-1]) + 1
                 logger.info(
                     "  Chunk %d/%d: chapters %d–%d (%s … %s)",
                     chunk_idx + 1, num_chunks,
