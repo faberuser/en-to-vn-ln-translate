@@ -8,7 +8,8 @@ from typing import Callable, List, Optional, Tuple
 from .checkpoint import CheckpointManager, restore_results
 from .epub_handler import Chapter, EpubHandler
 from .evaluator import Evaluator
-from .gemini_client import GeminiClient, DailyQuotaExhaustedError
+from .gemini_client import DailyQuotaExhaustedError
+from .llm_client import LLMClient
 from .glossary import Glossary
 from .metadata import BookMetadata
 from .pronoun_system import RelationshipMatrix
@@ -38,7 +39,7 @@ class Translator:
 
     def __init__(
         self,
-        gemini_client: GeminiClient,
+        llm_client: LLMClient,
         glossary: Optional[Glossary] = None,
         relationship_matrix: Optional[RelationshipMatrix] = None,
         style_reference: Optional[StyleReference] = None,
@@ -48,7 +49,7 @@ class Translator:
         batch_chunk_size: int = 5,
         source_language: str = "en",
     ) -> None:
-        self.client = gemini_client
+        self.client = llm_client
         self.glossary = glossary or Glossary()
         self.relationships = relationship_matrix or RelationshipMatrix()
         self.style_reference = style_reference or StyleReference()
@@ -61,7 +62,7 @@ class Translator:
         # set after init via main.py
         self.book_metadata: Optional[BookMetadata] = None
         self._system_instruction = get_system_instruction(source_language)
-        self.evaluator = Evaluator(gemini_client)
+        self.evaluator = Evaluator(llm_client)
         # Seed chapters from previously translated volumes (loaded via load_prior_volumes)
         self._seed_results: List[TranslationResult] = []
 
@@ -341,7 +342,7 @@ class Translator:
                 _cb(
                     f"Chunk {chunk_idx + 1}/{num_chunks} "
                     f"· chapters {ch_start}–{ch_end} "
-                    f"· awaiting Gemini\u2026"
+                    f"· awaiting translation\u2026"
                 )
                 try:
                     chunk_results = self.translate_chapters_batch(

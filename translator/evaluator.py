@@ -5,7 +5,7 @@ import re
 from typing import Optional, Tuple
 
 from .epub_handler import Chapter
-from .gemini_client import GeminiClient
+from .llm_client import LLMClient
 from .glossary import Glossary
 from .prompts import EVALUATION_PROMPT_TEMPLATE
 
@@ -21,8 +21,8 @@ class Evaluator:
     translation and returns a numeric score plus structured feedback.
     """
 
-    def __init__(self, gemini_client: GeminiClient) -> None:
-        self.client = gemini_client
+    def __init__(self, llm_client: LLMClient) -> None:
+        self.client = llm_client
 
     # ------------------------------------------------------------------
 
@@ -70,7 +70,8 @@ class Evaluator:
             )
             return self._parse(response)
         except Exception as exc:
-            logger.warning("Evaluation failed for '%s': %s", original.title, exc)
+            logger.warning("Evaluation failed for '%s': %s",
+                           original.title, exc)
             return 0.0, "Evaluation failed due to API error.", str(exc)
 
     # ------------------------------------------------------------------

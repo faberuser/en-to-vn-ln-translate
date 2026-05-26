@@ -23,7 +23,7 @@ from typing import List
 import yaml
 
 from .epub_handler import EpubHandler
-from .gemini_client import GeminiClient
+from .llm_client import LLMClient
 from .prompts import STYLE_ANALYSIS_SYSTEM_INSTRUCTION, STYLE_ANALYSIS_PROMPT_TEMPLATE
 
 logger = logging.getLogger(__name__)
@@ -89,8 +89,8 @@ class StyleProfile:
 class BookStyleAnalyzer:
     """Analyse a book file and produce/cache a StyleProfile."""
 
-    def __init__(self, gemini_client: GeminiClient) -> None:
-        self.client = gemini_client
+    def __init__(self, llm_client: LLMClient) -> None:
+        self.client = llm_client
 
     def analyze(
         self,
@@ -167,8 +167,10 @@ class BookStyleAnalyzer:
         indices = list(range(0, total, step))[:num_chapters]
         parts = []
         for i, idx in enumerate(indices, 1):
-            chunk = "\n\n".join(paragraphs[idx: idx + 10])  # ~10 paragraphs per sample
-            parts.append(f"---[ ĐOẠN TRÍCH {i} ]---\n{chunk[:_MAX_CHARS_PER_CHAPTER]}")
+            # ~10 paragraphs per sample
+            chunk = "\n\n".join(paragraphs[idx: idx + 10])
+            parts.append(
+                f"---[ ĐOẠN TRÍCH {i} ]---\n{chunk[:_MAX_CHARS_PER_CHAPTER]}")
         return "\n\n".join(parts)
 
     # ------------------------------------------------------------------
@@ -180,7 +182,8 @@ class BookStyleAnalyzer:
 
         match = re.search(r"###STYLE_PROFILE###\s*(.*)", raw, re.DOTALL)
         if not match:
-            logger.warning("Could not locate ###STYLE_PROFILE### block in response; using raw text.")
+            logger.warning(
+                "Could not locate ###STYLE_PROFILE### block in response; using raw text.")
             profile.style_guide = raw.strip()
             return profile
 
@@ -188,19 +191,22 @@ class BookStyleAnalyzer:
         try:
             data = yaml.safe_load(yaml_text) or {}
         except yaml.YAMLError as exc:
-            logger.warning("YAML parse error in style analysis response: %s", exc)
+            logger.warning(
+                "YAML parse error in style analysis response: %s", exc)
             profile.style_guide = yaml_text
             return profile
 
-        profile.tone                 = data.get("tone", "")
-        profile.sentence_structure   = data.get("sentence_structure", "")
-        profile.vocabulary           = data.get("vocabulary", "")
+        profile.tone = data.get("tone", "")
+        profile.sentence_structure = data.get("sentence_structure", "")
+        profile.vocabulary = data.get("vocabulary", "")
         profile.narrative_perspective = data.get("narrative_perspective", "")
-        profile.dialogue_style       = data.get("dialogue_style", "")
-        profile.pacing               = data.get("pacing", "")
-        profile.distinctive_features = str(data.get("distinctive_features", "")).strip()
-        profile.style_guide          = str(data.get("style_guide", "")).strip()
-        profile.example_sentences    = str(data.get("example_sentences", "")).strip()
+        profile.dialogue_style = data.get("dialogue_style", "")
+        profile.pacing = data.get("pacing", "")
+        profile.distinctive_features = str(
+            data.get("distinctive_features", "")).strip()
+        profile.style_guide = str(data.get("style_guide", "")).strip()
+        profile.example_sentences = str(
+            data.get("example_sentences", "")).strip()
         return profile
 
     # ------------------------------------------------------------------
@@ -243,7 +249,8 @@ class BookStyleAnalyzer:
             narrative_perspective=data.get("narrative_perspective", ""),
             dialogue_style=data.get("dialogue_style", ""),
             pacing=data.get("pacing", ""),
-            distinctive_features=str(data.get("distinctive_features", "")).strip(),
+            distinctive_features=str(
+                data.get("distinctive_features", "")).strip(),
             style_guide=str(data.get("style_guide", "")).strip(),
             example_sentences=str(data.get("example_sentences", "")).strip(),
         )

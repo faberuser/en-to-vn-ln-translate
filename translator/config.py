@@ -17,8 +17,10 @@ _UNLIMITED_CONTEXT = 999999  # Use all available chapters when context_window is
 @dataclass
 class TranslatorConfig:
     # API
+    api_provider: str = "gemini"
     api_key: str = ""
     model: str = "gemini-3-flash-preview"
+    openai_base_url: str = ""
 
     # Paths
     data_dir: str = "data"
@@ -75,6 +77,15 @@ class TranslatorConfig:
                     setattr(cfg, key, value)
         # env / .env always wins for the secret
         env_key = os.environ.get("GEMINI_API_KEY", "")
-        if env_key:
+        if env_key and cfg.api_provider == "gemini":
             cfg.api_key = env_key
+
+        openai_key = os.environ.get("OPENAI_API_KEY", "")
+        if openai_key and cfg.api_provider == "openai":
+            cfg.api_key = openai_key
+
+        openai_base_url_env = os.environ.get("OPENAI_BASE_URL", "")
+        if openai_base_url_env and cfg.api_provider == "openai":
+            cfg.openai_base_url = openai_base_url_env
+
         return cfg

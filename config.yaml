@@ -4,9 +4,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── API ───────────────────────────────────────────────────────────────────────
-# Leave api_key blank to read from the GEMINI_API_KEY environment variable / .env
+# Leave api_key blank to read from GEMINI_API_KEY or OPENAI_API_KEY in your .env file
+api_provider: "gemini" # Choose "gemini" or "openai"
 api_key: ""
 model: gemini-3-flash-preview
+openai_base_url: "http://127.0.0.1:3030/v1" # Required if using custom OpenAI-compatible endpoint (e.g. "http://localhost:11434/v1")
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 data_dir: data # root data folder
@@ -21,7 +23,7 @@ style_references_dir: data/style_references # *.epub / *.txt → writing style t
 # Source language of the input EPUBs:
 #   "en"  — English → Vietnamese  (default)
 #   "jp"  — Japanese → Vietnamese
-source_language: jp
+source_language: en
 
 batch: true # send chapters in chunks (saves RPD quota)
 batch_size: 3 # chapters per API request when batch: true

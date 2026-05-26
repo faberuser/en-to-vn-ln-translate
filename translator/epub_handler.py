@@ -24,8 +24,22 @@ def _safe_parse_nav(self, nav_content, base_path, navtype='toc'):
 
 epub.EpubReader._parse_nav = _safe_parse_nav
 
+# Monkeypatch ebooklib to avoid crash on missing files referenced in manifest
+original_read_file = epub.EpubReader.read_file
+
+
+def _safe_read_file(self, name):
+    try:
+        return original_read_file(self, name)
+    except KeyError as e:
+        logger.warning(f"Ignored missing file in EPUB archive: {e}")
+        return b""
+
+
+epub.EpubReader.read_file = _safe_read_file
+
 if TYPE_CHECKING:
-    from .gemini_client import GeminiClient
+    from .llm_client import LLMClient
 
 # EPUB files are XHTML — suppress the spurious HTML-parser warning
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
@@ -143,7 +157,7 @@ class EpubHandler:
         output_path: str,
         # (Chapter, new_title: str, new_html_body: str)
         translated_chapters: List[tuple],
-        gemini_client: "Optional[GeminiClient]" = None,
+        llm_client: "Optional[LLMClient]" = None,
         illustration_chapter: bool = False,
         book_metadata: "Optional[object]" = None,
     ) -> None:
@@ -274,8 +288,11 @@ class EpubHandler:
             raw = item.content
             html = (raw.decode("utf-8", errors="replace")
                     if isinstance(raw, bytes) else raw)
-            imgs = re.findall(r'xlink:href="\.\.\/image\/([^"]+)"', html)
-            imgs += re.findall(r'src="\.\.\/image\/([^"]+)"', html)
+
+            paths = re.findall(r'xlink:href="([^"]+)"', html)
+            paths += re.findall(r'src="([^"]+)"', html)
+            imgs = [p.rsplit("/", 1)[-1] for p in paths]
+
             # Only include images present in the image map
             imgs = [f for f in imgs if f in _img_name_map]
             for fname in imgs:
@@ -322,14 +339,18 @@ class EpubHandler:
 
         # Chapters
         epub_chapters: List[epub.EpubHtml] = []
+        last_title = None
         for ch_idx, (ch, new_title, new_body) in enumerate(translated_chapters, start=1):
             # Use pre-approved chapter title from metadata if available
             if book_metadata:
                 meta_ch_title = book_metadata.get_chapter_title(ch.title)
                 if meta_ch_title:
                     new_title = meta_ch_title
-            if not new_body.lstrip().startswith("<h"):
-                new_body = f"<h2>{_escape_xml(new_title)}</h2>\n{new_body}"
+
+            if new_title != last_title:
+                if not new_body.lstrip().startswith("<h"):
+                    new_body = f"<h2>{_escape_xml(new_title)}</h2>\n{new_body}"
+                last_title = new_title
 
             # Re-insert inline images: append them at the end of the chapter
             # (or collect for illustration_chapter mode)
@@ -411,10 +432,14 @@ class EpubHandler:
             epub_chapters_toc = epub_chapters
 
         # ── Navigation / spine ────────────────────────────────────────────
-        new_book.toc = tuple(
-            epub.Link(ch.file_name, ch.title, ch.id)
-            for ch in epub_chapters_toc
-        )
+        toc_links = []
+        last_toc_title = None
+        for ch in epub_chapters_toc:
+            if ch.title != last_toc_title:
+                toc_links.append(epub.Link(ch.file_name, ch.title, ch.id))
+                last_toc_title = ch.title
+
+        new_book.toc = tuple(toc_links)
         new_book.add_item(epub.EpubNcx())
         new_book.add_item(epub.EpubNav())
         new_book.spine = ["nav"] + all_spine_items

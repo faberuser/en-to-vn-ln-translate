@@ -61,12 +61,23 @@ def _find_epubs(directory: Path) -> List[Path]:
     return sorted(directory.glob("*.epub"))
 
 
+def _create_llm_client(cfg: "TranslatorConfig") -> "LLMClient":
+    if cfg.api_provider == "openai":
+        from translator.openai_client import OpenAIClient
+        return OpenAIClient(api_key=cfg.api_key, model_name=cfg.model, base_url=cfg.openai_base_url)
+    else:
+        from translator.gemini_client import GeminiClient
+        return GeminiClient(api_key=cfg.api_key, model_name=cfg.model)
+
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def main() -> None:
     from translator.config import TranslatorConfig
     from translator.gemini_client import DailyQuotaExhaustedError
     from translator.gemini_client import GeminiClient
+    from translator.openai_client import OpenAIClient
+    from translator.llm_client import LLMClient
     from translator.glossary import Glossary
     from translator.metadata import BookMetadata
     from translator.pronoun_system import RelationshipMatrix
@@ -77,10 +88,10 @@ def main() -> None:
     cfg = TranslatorConfig.load()
     _setup_logging(cfg.verbose, console)
 
-    if not cfg.api_key:
+    if not cfg.api_key and not (cfg.api_provider == "openai" and cfg.openai_base_url):
         console.print(
             "[bold red]Error:[/bold red] No API key found. "
-            "Set [bold]api_key[/bold] in config.yaml or [bold]GEMINI_API_KEY[/bold] in your .env file."
+            "Set [bold]api_key[/bold] in config.yaml or use .env (GEMINI_API_KEY / OPENAI_API_KEY)."
         )
         sys.exit(1)
 
@@ -131,8 +142,7 @@ def main() -> None:
         style_files = sorted(style_files)
 
     if style_files:
-        style_analyzer = BookStyleAnalyzer(GeminiClient(
-            api_key=cfg.api_key, model_name=cfg.model))
+        style_analyzer = BookStyleAnalyzer(_create_llm_client(cfg))
         console.print(
             f"[dim]Style refs  : {len(style_files)} file(s) found in {style_references_dir}[/dim]")
         for sf in style_files:
@@ -159,8 +169,7 @@ def main() -> None:
 
     # ── Auto-scan: generate draft glossary/relationships/metadata if requested ──
     if cfg.auto_scan:
-        client_for_scan = GeminiClient(
-            api_key=cfg.api_key, model_name=cfg.model)
+        client_for_scan = _create_llm_client(cfg)
         scanner = BookScanner(
             client_for_scan, source_language=cfg.source_language)
         any_scanned = False
@@ -245,9 +254,9 @@ def main() -> None:
                 sys.exit(0)
 
     # ── Translator instance (shared across all input volumes) ─────────────
-    client = GeminiClient(api_key=cfg.api_key, model_name=cfg.model)
+    client = _create_llm_client(cfg)
     translator = Translator(
-        gemini_client=client,
+        llm_client=client,
         glossary=Glossary(),
         relationship_matrix=RelationshipMatrix(),
         style_reference=style_ref,

@@ -16,7 +16,7 @@ from typing import List, Tuple
 import yaml
 
 from .epub_handler import Chapter, EpubHandler
-from .gemini_client import GeminiClient
+from .llm_client import LLMClient
 from .prompts import SCAN_SYSTEM_INSTRUCTION, SCAN_EXTRACTION_PROMPT_TEMPLATE
 
 logger = logging.getLogger(__name__)
@@ -39,8 +39,8 @@ class BookScanner:
     4. Write them to disk so the user can edit before translating.
     """
 
-    def __init__(self, gemini_client: GeminiClient, source_language: str = "en") -> None:
-        self.client = gemini_client
+    def __init__(self, llm_client: LLMClient, source_language: str = "en") -> None:
+        self.client = llm_client
         self.source_language = source_language.lower()
 
     # ------------------------------------------------------------------
