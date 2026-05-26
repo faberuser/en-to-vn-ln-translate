@@ -72,8 +72,10 @@ All settings live in `config.yaml`. No command-line arguments needed.
 
 ```yaml
 # ── API ───────────────────────────────────────────────────────────────────────
-api_key: "" # blank = read GEMINI_API_KEY from .env
+api_provider: "gemini" # Choose "gemini" or "openai"
+api_key: "" # blank = read GEMINI_API_KEY/OPENAI_API_KEY from .env
 model: gemini-3-flash-preview
+openai_base_url: "http://127.0.0.1:3030/v1" # Required if using custom OpenAI-compatible endpoint (e.g. "http://localhost:11434/v1")
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 input_dir: data/input # source EPUBs go here
