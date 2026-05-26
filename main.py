@@ -189,7 +189,7 @@ def main() -> None:
                 f"\n[bold yellow]Auto-scan[/bold yellow]: '{epub_path.name}' is missing: {', '.join(missing)}."
             )
             console.print(
-                "  Scanning the book to generate initial drafts… (this uses one API call)\n")
+                "  Scanning the book to generate initial drafts…\n")
 
             try:
                 with console.status("[bold yellow]Scanning…[/bold yellow]"):

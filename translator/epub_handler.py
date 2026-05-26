@@ -67,7 +67,13 @@ class EpubHandler:
 
         toc_titles = _build_toc_map(self.book)
 
-        for item in self.book.get_items_of_type(ITEM_DOCUMENT):
+        # Iterate over the spine to ensure chapters are processed in correct reading order
+        spine_ids = [item_id for item_id, _ in self.book.spine]
+        for item_id in spine_ids:
+            item = self.book.get_item_with_id(item_id)
+            if not item or item.get_type() != ITEM_DOCUMENT:
+                continue
+
             raw = item.content
             html_str = raw.decode("utf-8") if isinstance(raw, bytes) else raw
 

@@ -95,9 +95,6 @@ class GeminiClient:
                 exc_str = str(exc)
                 is_rate_limit = "429" in exc_str or "ResourceExhausted" in exc_str or "RESOURCE_EXHAUSTED" in exc_str
 
-                if is_last:
-                    raise
-
                 if is_rate_limit:
                     exc_str_lower = exc_str.lower()
                     if any(kw.lower() in exc_str_lower for kw in _RPD_KEYWORDS):
@@ -114,6 +111,9 @@ class GeminiClient:
                             "daily RPD quota is likely exhausted. "
                             "The free tier resets at midnight Pacific time."
                         ) from exc
+
+                if is_last:
+                    raise
 
                     wait = _parse_retry_delay(exc)
                     logger.warning(
