@@ -20,12 +20,13 @@ from rich.console import Console
 from rich.logging import RichHandler
 from rich.table import Table
 
+from translator.config import TranslatorConfig
+from translator.llm_client import LLMClient
+
 # Load .env file if present (GEMINI_API_KEY, etc.)
 load_dotenv()
 
 console = Console()
-
-_GLOB_DATA = ("*.yaml", "*.yml", "*.json")
 
 
 def _setup_logging(verbose: bool, console: Console) -> None:
@@ -43,16 +44,6 @@ def _setup_logging(verbose: bool, console: Console) -> None:
         handlers=[handler],
         force=True,
     )
-
-
-def _find_data_files(directory: Path, globs: tuple) -> List[Path]:
-    found: List[Path] = []
-    if not directory.exists():
-        return found
-    for pattern in globs:
-        found.extend(directory.glob(pattern))
-    # Skip example template files (prefixed with "example_")
-    return sorted(p for p in set(found) if not p.name.startswith("example_"))
 
 
 def _find_epubs(directory: Path) -> List[Path]:
@@ -75,9 +66,6 @@ def _create_llm_client(cfg: "TranslatorConfig") -> "LLMClient":
 def main() -> None:
     from translator.config import TranslatorConfig
     from translator.gemini_client import DailyQuotaExhaustedError
-    from translator.gemini_client import GeminiClient
-    from translator.openai_client import OpenAIClient
-    from translator.llm_client import LLMClient
     from translator.glossary import Glossary
     from translator.metadata import BookMetadata
     from translator.pronoun_system import RelationshipMatrix
