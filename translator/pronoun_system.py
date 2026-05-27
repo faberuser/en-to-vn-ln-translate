@@ -82,14 +82,36 @@ class RelationshipMatrix:
                 raise ValueError(f"Unsupported format: {ext}")
 
         for item in data.get("relationships", []):
-            self.add(
-                char_a=item["char_a"],
-                char_b=item["char_b"],
-                a_calls_self=item["a_calls_self"],
-                a_calls_b=item["a_calls_b"],
-                context=item.get("context", ""),
-                notes=item.get("notes", ""),
-            )
+            char_a = item.get("char_a")
+            char_b = item.get("char_b")
+            if not char_a or not char_b:
+                continue
+
+            # Case 1: A calling self/B
+            a_self = item.get("a_calls_self")
+            a_b = item.get("a_calls_b")
+            if a_self and a_b:
+                self.add(
+                    char_a=char_a,
+                    char_b=char_b,
+                    a_calls_self=a_self,
+                    a_calls_b=a_b,
+                    context=item.get("context", ""),
+                    notes=item.get("notes", ""),
+                )
+
+            # Case 2: B calling self/A (some models output this format)
+            b_self = item.get("b_calls_self")
+            b_a = item.get("b_calls_a")
+            if b_self and b_a:
+                self.add(
+                    char_a=char_b,
+                    char_b=char_a,
+                    a_calls_self=b_self,
+                    a_calls_b=b_a,
+                    context=item.get("context", ""),
+                    notes=item.get("notes", ""),
+                )
         logger.info(
             "Loaded %d relationships from %s", len(self._data), filepath
         )

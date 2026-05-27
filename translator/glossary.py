@@ -32,24 +32,32 @@ class Glossary:
     """
 
     def __init__(self) -> None:
-        self.entries: Dict[str, GlossaryEntry] = {}  # lower-cased source → entry
+        # lower-cased source → entry
+        self.entries: Dict[str, GlossaryEntry] = {}
 
     # ------------------------------------------------------------------
 
     def load(self, filepath: str) -> None:
         data = _load_yaml_or_json(filepath)
         for item in data.get("entries", []):
+            src = item.get("source")
+            tgt = item.get("target")
+            if not src or not tgt:
+                continue
+
             entry = GlossaryEntry(
-                source=item["source"],
-                target=item["target"],
+                source=src,
+                target=tgt,
                 context=item.get("context", ""),
                 notes=item.get("notes", ""),
             )
             self.entries[entry.source.lower()] = entry
-        logger.info("Loaded %d glossary entries from %s", len(self.entries), filepath)
+        logger.info("Loaded %d glossary entries from %s",
+                    len(self.entries), filepath)
 
     def add(self, source: str, target: str, context: str = "", notes: str = "") -> None:
-        self.entries[source.lower()] = GlossaryEntry(source, target, context, notes)
+        self.entries[source.lower()] = GlossaryEntry(
+            source, target, context, notes)
 
     def save(self, filepath: str) -> None:
         data = {

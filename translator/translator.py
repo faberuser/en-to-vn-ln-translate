@@ -107,6 +107,13 @@ class Translator:
             total += len(chapters)
         return total
 
+    def add_to_seed(self, results: List[TranslationResult]) -> None:
+        """
+        Add the results of a translated volume to the seed results,
+        allowing them to be used as context for the next volume in a batch.
+        """
+        self._seed_results.extend(results)
+
     # ------------------------------------------------------------------
     # Batch translation (entire volume = 1 API request)
     # ------------------------------------------------------------------

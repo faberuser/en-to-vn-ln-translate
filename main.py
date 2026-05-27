@@ -49,7 +49,13 @@ def _setup_logging(verbose: bool, console: Console) -> None:
 def _find_epubs(directory: Path) -> List[Path]:
     if not directory.exists():
         return []
-    return sorted(directory.glob("*.epub"))
+
+    def natural_sort_key(s: Path):
+        import re
+        return [int(text) if text.isdigit() else text.lower()
+                for text in re.split(r'(\d+)', s.name)]
+
+    return sorted(directory.glob("*.epub"), key=natural_sort_key)
 
 
 def _create_llm_client(cfg: "TranslatorConfig") -> "LLMClient":
@@ -366,6 +372,10 @@ def main() -> None:
 
         console.print(
             f"[bold green]✓[/bold green]  Saved → [bold]{output_path}[/bold]")
+
+        # Add this volume's results to the translator's seed context so the
+        # next volume in the batch can use it as context.
+        translator.add_to_seed(results)
 
     console.rule()
     console.print("[bold green]All done![/bold green]")
